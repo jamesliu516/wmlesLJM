@@ -1,0 +1,82 @@
+# ---------------------------------------------------------------------------
+# tangaroa.stl with AMR: 6 levels of local refinement around the EB boundary
+#
+# Level 0 : amr.n_cell = 32 over the 10x-object domain   -> dx = 0.3125
+# Level L : dx = dx0 / 2^L  =>  level 7 has dx = 0.00244 (128x finer than L0).
+#
+# Notes:
+#  * EB2 builds the EB index space on the full finest level (32*2^6 = 2048^3
+#    cells here), so the finest level sets the cost.  With
+#    eb2.num_coarsen_opt = 2 the fine EB is only built near the surface.
+#  * Level 0 at dx = 0.3125 cannot see the thin hull (beam 0.2): no cut cells
+#    are found there and nothing would be refined.  We therefore tag a box
+#    around the body on the coarse levels (geometry.refine_box_*) and let the
+#    cut cells drive the refinement once the geometry becomes visible
+#    (level 2, dx = 0.078).
+#
+# tangaroa.stl (binary STL, 2668 triangles) original bounding box:
+#     x [-0.100602, 0.100602]  y [-0.5, 0.5]  z [-0.088586, 0.328586]
+#     extent  0.201204 x 1.0 x 0.417171      (longest edge = 1.0)
+# The scale/translation is baked into tangaroa_scaled.stl (transform_stl.py),
+# so the body already sits in [0, 0.201204] x [0, 1] x [0, 0.417172] and
+# eb2.stl_scale = 1, eb2.stl_center = 0 is used at run time.
+# The computational domain is a cube 10x the object size, centred on the body:
+#     prob_lo = (-4.899398, -4.500000, -4.791414)
+#     prob_hi = ( 5.100602,  5.500000,  5.208586)
+# ---------------------------------------------------------------------------
+max_step = 0
+
+# ---- AMR: 6 levels of local refinement at the EB boundary ----
+amr.max_level       = 7
+amr.ref_ratio       = 2 2 2 2 2 2 2
+amr.regrid_int      = 2 2 2 2 2 2 2
+amr.n_error_buf     = 2 2 2 2 2 2 2
+amr.blocking_factor = 8
+amr.max_grid_size   = 32
+amr.n_cell          = 32 32 32
+amr.v               = 1
+
+# tag the cut cells -> refinement follows the STL boundary
+geometry.refine_cutcells = 1
+
+# coarse-level trigger: tag a box (body bbox grown by 0.2) for levels <= 1.
+# At dx >= 0.156 the hull is thinner than a cell, so it has no cut cells there.
+geometry.refine_box_lo        = -0.200000 -0.200000 -0.200000
+geometry.refine_box_hi        =  0.401204  1.200000  0.617171
+geometry.refine_box_max_level = 1
+
+# ---- output ----
+amr.checkpoint_files_output = 0
+amr.check_int               = 0
+amr.plot_files_output       = 1
+amr.plot_file               = plt_tangaroa
+amr.plot_int                = 1
+
+# ---- mesh backend: which SDF/BVH method determines the cell types ----
+#   amrex      : AMReX's own STL reader + BVH (eb2.geom_type = stl)
+#   ebgeometry : EBGeometry TriMeshSDF (BVH-accelerated signed distance)
+geometry.stl_backend = amrex
+
+# ---- STL geometry ----
+# tangaroa_scaled.stl was produced by
+#     python transform_stl.py tangaroa.stl tangaroa_scaled.stl \
+#         --scale 1.0 --shift 0.100602 0.5 0.088586
+# so the scale/translation is already baked into the file and the body
+# occupies [0, 0.201204] x [0, 1] x [0, 0.417172] (i.e. [0,1]^3).
+eb2.geom_type = stl
+eb2.stl_file = tangaroa_scaled.stl
+eb2.stl_scale = 1.0
+eb2.stl_center = 0.0 0.0 0.0
+eb2.stl_reverse_normal = 0
+eb2.stl_use_bvh = 1
+
+# coarse-probe the EB build: only refine the EB near the surface
+eb2.num_coarsen_opt = 2
+
+# The ship hull is thin: a face can be cut more than twice at the coarse
+# levels.  Let EB2 cover such cut cells instead of aborting.
+eb2.cover_multiple_cuts = 1
+
+# ---- physical domain: 10x the object size, centred on the object ----
+geometry.prob_lo = -4.899398 -4.5      -4.791414
+geometry.prob_hi =  5.100602  5.5       5.208586

@@ -1,0 +1,33 @@
+# Quick backend-comparison deck: same geometry, 2 AMR levels, so that both
+# geometry.stl_backend = amrex and = ebgeometry run in seconds.
+max_step = 0
+
+amr.max_level       = 2
+amr.ref_ratio       = 2 2
+amr.regrid_int      = 2 2
+amr.n_error_buf     = 2 2
+amr.blocking_factor = 8
+amr.max_grid_size   = 32
+amr.n_cell          = 32 32 32
+amr.v               = 1
+
+geometry.refine_cutcells = 1
+geometry.refine_box_lo        = -0.200000 -0.200000 -0.200000
+geometry.refine_box_hi        =  0.401204  1.200000  0.617171
+geometry.refine_box_max_level = 1
+
+amr.checkpoint_files_output = 0
+amr.check_int               = 0
+amr.plot_files_output       = 0
+
+eb2.geom_type = stl
+eb2.stl_file = tangaroa_scaled.stl
+eb2.stl_scale = 1.0
+eb2.stl_center = 0.0 0.0 0.0
+eb2.stl_reverse_normal = 0
+eb2.stl_use_bvh = 1
+eb2.num_coarsen_opt = 2
+eb2.cover_multiple_cuts = 1
+
+geometry.prob_lo = -4.899398 -4.5      -4.791414
+geometry.prob_hi =  5.100602  5.5       5.208586
